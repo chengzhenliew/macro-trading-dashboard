@@ -1,0 +1,146 @@
+# Model, label, execution and backtest settings.
+
+instrument: SPY
+
+execution:
+  # One convention, tested explicitly (leakage checklist: execution timing).
+  #   snapshot_close: features use the 15:30 ET snapshot, the trade fills at the same day's close.
+  #   close_next_open: features use the close, the trade fills at the next open.
+  convention: snapshot_close
+  # History has no 15:30 snapshot: the official close stands in for it (approved 2026-12-13).
+  # Every backtest is also run with features lagged one day to bound that optimism.
+  history_snapshot_proxy: close
+  sensitivity_feature_delay_days: [0, 1]
+  decision_time_local: "15:30"
+  timezone: America/New_York
+
+features:
+  build_start: "2005-01-03"        # first price data; rolling windows warm up before 2007
+  # Carried-forward values older than this (calendar days from obs_date) become missing.
+  max_stale_days: {daily: 10, weekly: 21, monthly: 120}
+  # ON RRP facility launched 2013-09-23: RRP usage counts as 0 before (approved 2026-12-13).
+  rrp_zero_before: "2013-09-23"
+  zscore_window: 252
+  positioning_z_window: 756        # CFTC z-scores over ~3 years
+  regime_smoothing_days: 5         # "weekly-smoothed" HMM inputs
+
+regime:
+  model: gaussian_hmm
+  n_states_candidates: [2, 3, 4]
+  covariance_type: diag
+  features:
+    - spy_dist_ma200
+    - rv20
+    - vix_vix3m
+    - hyg_ief_chg20         # replaces hy_oas_chg20: FRED OAS history starts 2023-12
+    - slope_2s10s_chg20
+    - net_liq_chg4w
+  zscore_window: 252
+  weekly_smoothing: true
+  label_alignment: sort_by_mean_rv20   # deterministic state ordering across refits
+  baseline: ma200_x_vix_term           # rule-based 2x2
+
+signal:
+  model: lightgbm
+  label:
+    primary: {type: vol_scaled_sign, horizon: 10, vol_window: 20}
+    secondary:
+      - {type: vol_scaled_sign, horizon: 5}
+      - {type: vol_scaled_sign, horizon: 20}
+      - {type: triple_barrier, k: 1.0, timeout: 10}
+  # a: regime probabilities as features, b: one model per regime, c: no regime input,
+  # d: rule-based 2x2 regime as features (does the HMM beat the simple baseline regime?)
+  variants: [regime_as_features, per_regime, no_regime, rule_regime]
+  # Nested tuning inside each training window: the last `val_days` (purged) validate.
+  val_days: 504
+  param_grid:
+    - {num_leaves: 7, min_child_samples: 200, n_estimators: 200, learning_rate: 0.03}
+    - {num_leaves: 15, min_child_samples: 100, n_estimators: 300, learning_rate: 0.03}
+    - {num_leaves: 7, min_child_samples: 400, n_estimators: 400, learning_rate: 0.02}
+  fixed_params: {subsample: 0.7, subsample_freq: 1, colsample_bytree: 0.7, reg_lambda: 5.0}
+  per_regime_min_rows: 400     # smaller regimes fall back to the pooled model
+  position:
+    entry_grid: [0.50, 0.55, 0.60, 0.65]
+    exit_gap_grid: [0.0, 0.03, 0.06]   # exit threshold = entry - gap (hysteresis)
+    vol_target_annual: 0.12
+    max_leverage: 1.0
+  canary_features: 3        # pure-noise features added to check importance
+  seed: 7
+
+walk_forward:
+  min_train_years: 5
+  retrain_every: quarter
+  test_block: quarter
+  embargo_days: null        # defaults to label horizon h
+
+backtest:
+  cost_bps_per_side: 3      # 1 bp commission + 2 bp slippage
+  stress_cost_bps_per_side: 5
+  cash_rate_series: DGS3MO
+
+# Research cycle 2 (research/cycle2_plan.md, approved 2026-12-14). Fixed before any run.
+cycle2:
+  horizon: 20
+  n_states: 4                     # cycle 1 BIC choice, reused
+  exposure: {min: -0.5, max: 1.0, rebalance_band: 0.10}
+  vol_target_annual: 0.12
+  borrow_fee_annual: 0.003        # on |short exposure|; short proceeds earn no interest
+  labels:
+    down: {type: fwd_return_below, threshold: -0.02}
+    drawdown: {type: fwd_drawdown_below, threshold: -0.05}
+    vol_scaled: {type: fwd_return_below_vol, k: 0.5}
+  multipliers:
+    primary: [1.00, 0.90, 0.70, 0.50]
+    alternative: [1.00, 0.80, 0.50, 0.25]
+  tilt:                           # s = percentile of P(down) within the fold's validation preds
+    long_full_below: 0.50         # full long size while s <= 0.50
+    long_zero_at: 0.90            # linear cut to 0 at s = 0.90
+    short_entry: 0.90             # short needs s >= 0.90 and the regime gate
+    short_exit: 0.80
+    short_strength_from: 0.80     # strength = clip((s - 0.80) / 0.15, 0, 1)
+    short_strength_span: 0.15
+    short_size: 0.5               # x min(1, vol-target base)
+    gate_states: [2, 3]           # bearish regimes
+    gate_entry_prob: 0.6
+    gate_exit_prob: 0.5
+  model_params: {num_leaves: 7, min_child_samples: 200, min_child_weight: 5.0,
+                 n_estimators: 400, learning_rate: 0.02, subsample: 0.7, subsample_freq: 1,
+                 colsample_bytree: 0.7, reg_lambda: 5.0}
+  val_days: 504
+  feature_groups:
+    trend: [spy_dist_ma50, spy_dist_ma200, spy_ret_20, spy_ret_60, spy_ret_120, spy_ret_252,
+            spy_dd_252]
+    vol_sentiment: [rv20, vix, vix_vix3m, vvix, vrp, skew]
+    positioning: [cftc_lev_net_z, cftc_am_net_z, naaim, naaim_chg4w]
+    rates_fed: [dgs2, dgs10, dgs30, dgs2_chg5, dgs2_chg20, dgs10_chg5, dgs10_chg20, dgs30_chg5,
+                dgs30_chg20, slope_2s10s, slope_3m10y, slope_2s10s_chg20, real10, breakeven10,
+                shy_ret_20, cpi_mom, cpi_mom_chg, core_pce_mom, payrolls_chg, payrolls_chg_diff,
+                unrate_chg, claims_chg4w, days_to_fomc, days_to_cpi, days_to_payrolls]
+    credit: [hyg_ief_chg5, hyg_ief_chg20, hyg_ief_z, lqd_ief_chg20, lqd_ief_z]
+    liquidity: [net_liq_chg4w, net_liq_chg13w, m2_yoy]
+    breadth: [rsp_spy_20, rsp_spy_60, iwm_spy_20, iwm_spy_60, xly_xlp_20, xly_xlp_60,
+              smh_spy_20, smh_spy_60, cper_gld_20, cper_gld_60, uup_ret_20, gld_ret_20,
+              uso_ret_20]
+  regime_groups:                  # plan table; "positioning/sentiment" = positioning + vol_sentiment
+    0: [positioning, vol_sentiment, trend, breadth]
+    1: [credit, rates_fed, liquidity, trend]
+    2: [credit, liquidity, rates_fed, breadth]
+    3: [credit, liquidity, vol_sentiment, positioning]
+  ablations:                      # H5-H8: groups removed from every regime
+    no_rates_fed: [rates_fed]
+    no_credit: [credit]
+    no_liquidity: [liquidity]
+    no_positioning: [positioning, vol_sentiment]
+  har_features: [rv1, rv5, rv22, vix]   # log of each; target log fwd 20-day vol
+
+# Risk monitor (Phases 5-6; user decisions 2026-12-14). Nothing here is tuned.
+live:
+  version: risk-monitor-1
+  run_after_close_minutes: 45      # decide after the close: same read times as history
+  vol_target_annual: 0.12          # the rv20 vol-target rule tested in the holdout (C1)
+  first_oos: "2012-01-01"          # regime/vol history shown from the first walk-forward test
+  macro_years: 6
+  regime_names: {0: "Calm bull", 1: "Quiet bull, credit softening", 2: "Choppy / correction",
+                 3: "Stress / sell-off"}
+  # Panel visibility follows research/holdout_plan.md (claims C1-C4), read from
+  # research/holdout_results.json; never changed by hand.

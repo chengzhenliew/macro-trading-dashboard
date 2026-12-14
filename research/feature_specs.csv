@@ -1,0 +1,72 @@
+name,family,used_by,description,kind
+spy_dist_ma50,trend,both,SPY / 50-day MA - 1,market
+spy_dist_ma200,trend,both,SPY / 200-day MA - 1,market
+spy_ret_20,trend,both,SPY 20-day log return,market
+spy_ret_60,trend,both,SPY 60-day log return,market
+spy_ret_120,trend,both,SPY 120-day log return,market
+spy_ret_252,trend,both,SPY 252-day log return,market
+spy_dd_252,trend,both,SPY drawdown from 252-day high,market
+rv20,volatility,both,"SPY 20-day realised vol, annualised",market
+vix,volatility,both,VIX close,market
+vix_vix3m,volatility,both,VIX / VIX3M (term structure; >1 = inverted),market
+vvix,volatility,both,VVIX close,market
+vrp,volatility,both,VIX minus 20-day realised vol (vol points),market
+skew,volatility,both,Cboe SKEW index,market
+dgs2,rates,both,2Y Treasury yield,market
+dgs10,rates,both,10Y Treasury yield,market
+dgs30,rates,both,30Y Treasury yield,market
+dgs2_chg5,rates,both,2Y yield 5-day change,market
+dgs2_chg20,rates,both,2Y yield 20-day change,market
+dgs10_chg5,rates,both,10Y yield 5-day change,market
+dgs10_chg20,rates,both,10Y yield 20-day change,market
+dgs30_chg5,rates,both,30Y yield 5-day change,market
+dgs30_chg20,rates,both,30Y yield 20-day change,market
+slope_2s10s,rates,both,10Y - 2Y,market
+slope_3m10y,rates,both,10Y - 3M,market
+slope_2s10s_chg20,rates,both,2s10s 20-day change,market
+real10,rates,both,10Y TIPS real yield,market
+breakeven10,rates,both,10Y breakeven inflation,market
+shy_ret_20,rates,both,"SHY 20-day return (Fed-path proxy, same-day)",market
+hyg_ief_chg5,credit_liquidity,both,HYG vs IEF 5-day relative return (HY credit proxy),market
+hyg_ief_chg20,credit_liquidity,both,HYG vs IEF 20-day relative return,market
+hyg_ief_z,credit_liquidity,both,log(HYG/IEF) 252-day z-score,market
+lqd_ief_chg20,credit_liquidity,both,LQD vs IEF 20-day relative return (IG credit proxy),market
+lqd_ief_z,credit_liquidity,both,log(LQD/IEF) 252-day z-score,market
+net_liq_chg4w,credit_liquidity,both,Net liquidity (WALCL - TGA - RRP) 20-day log change,market
+net_liq_chg13w,credit_liquidity,both,Net liquidity 65-day log change,market
+rsp_spy_20,breadth_cross_asset,signal,"Equal- vs cap-weight S&P, 20-day relative return",market
+rsp_spy_60,breadth_cross_asset,signal,"Equal- vs cap-weight S&P, 60-day relative return",market
+iwm_spy_20,breadth_cross_asset,signal,"Small vs large caps, 20-day relative return",market
+iwm_spy_60,breadth_cross_asset,signal,"Small vs large caps, 60-day relative return",market
+xly_xlp_20,breadth_cross_asset,signal,"Discretionary vs staples, 20-day relative return",market
+xly_xlp_60,breadth_cross_asset,signal,"Discretionary vs staples, 60-day relative return",market
+smh_spy_20,breadth_cross_asset,signal,"Semis vs S&P, 20-day relative return",market
+smh_spy_60,breadth_cross_asset,signal,"Semis vs S&P, 60-day relative return",market
+uup_ret_20,breadth_cross_asset,signal,US dollar (UUP) 20-day return,market
+gld_ret_20,breadth_cross_asset,signal,Gold (GLD) 20-day return,market
+uso_ret_20,breadth_cross_asset,signal,Oil (USO) 20-day return,market
+cper_gld_20,breadth_cross_asset,signal,"Copper vs gold, 20-day relative return",market
+cper_gld_60,breadth_cross_asset,signal,"Copper vs gold, 60-day relative return",market
+cftc_lev_net_z,positioning_calendar,signal,"CFTC leveraged-fund net / OI, 3-year z-score",market
+cftc_am_net_z,positioning_calendar,signal,"CFTC asset-manager net / OI, 3-year z-score",market
+naaim,positioning_calendar,signal,NAAIM exposure index,market
+naaim_chg4w,positioning_calendar,signal,NAAIM 20-day change,market
+cpi_mom,positioning_calendar,signal,"CPI m/m (first release, log)",macro
+cpi_mom_chg,positioning_calendar,signal,Change in CPI m/m vs prior release,macro
+core_pce_mom,positioning_calendar,signal,"Core PCE m/m (first release, log)",macro
+payrolls_chg,positioning_calendar,signal,"Payrolls change, thousands (first release)",macro
+payrolls_chg_diff,positioning_calendar,signal,Change in payrolls change vs prior release,macro
+unrate_chg,positioning_calendar,signal,Unemployment rate change (first release),macro
+claims_chg4w,positioning_calendar,signal,Initial claims log change vs 4 weeks earlier,macro
+m2_yoy,positioning_calendar,signal,M2 12-month log change (first release),macro
+days_to_cpi,positioning_calendar,signal,Trading days to the next CPI release,calendar
+days_to_payrolls,positioning_calendar,signal,Trading days to the next payrolls release,calendar
+days_to_fomc,positioning_calendar,signal,Trading days to the next scheduled FOMC decision,calendar
+opex_week,positioning_calendar,signal,1 in the week of monthly options expiry,calendar
+days_to_month_end,positioning_calendar,signal,Trading days left in the month,calendar
+regime_spy_dist_ma200,regime_inputs,regime,"spy_dist_ma200: 5-day mean, 252-day z-score (HMM input)",regime_input
+regime_rv20,regime_inputs,regime,"rv20: 5-day mean, 252-day z-score (HMM input)",regime_input
+regime_vix_vix3m,regime_inputs,regime,"vix_vix3m: 5-day mean, 252-day z-score (HMM input)",regime_input
+regime_hyg_ief_chg20,regime_inputs,regime,"hyg_ief_chg20: 5-day mean, 252-day z-score (HMM input)",regime_input
+regime_slope_2s10s_chg20,regime_inputs,regime,"slope_2s10s_chg20: 5-day mean, 252-day z-score (HMM input)",regime_input
+regime_net_liq_chg4w,regime_inputs,regime,"net_liq_chg4w: 5-day mean, 252-day z-score (HMM input)",regime_input

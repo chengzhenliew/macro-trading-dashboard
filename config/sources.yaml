@@ -1,0 +1,67 @@
+# Data sources. Free only. Ask before adding anything here.
+# Each series maps to an availability rule key in availability.yaml.
+
+fred:
+  rates:
+    DGS3MO: {freq: daily, rule: fred_daily, desc: "3M Treasury yield (also cash rate)"}
+    DGS2:   {freq: daily, rule: fred_daily, desc: "2Y Treasury yield"}
+    DGS10:  {freq: daily, rule: fred_daily, desc: "10Y Treasury yield"}
+    DGS30:  {freq: daily, rule: fred_daily, desc: "30Y Treasury yield"}
+    DFII10: {freq: daily, rule: fred_daily, desc: "10Y TIPS real yield"}
+    T10YIE: {freq: daily, rule: fred_daily, desc: "10Y breakeven inflation"}
+  credit:
+    # FRED exposes ICE BofA OAS only from 2023-12 (checked 2026-12-13). Not used by the
+    # models (no research history); kept for the dashboard macro panel. Model credit
+    # features use HYG/IEF and LQD/IEF instead (approved 2026-12-13).
+    BAMLH0A0HYM2: {freq: daily, rule: fred_daily, desc: "ICE BofA US HY OAS"}
+    BAMLC0A0CM:   {freq: daily, rule: fred_daily, desc: "ICE BofA US IG OAS"}
+  liquidity:
+    WALCL:     {freq: weekly, rule: fed_h41, desc: "Fed total assets (H.4.1)"}
+    WTREGEN:   {freq: weekly, rule: fed_h41, desc: "Treasury General Account"}
+    RRPONTSYD: {freq: daily, rule: fred_daily, desc: "Overnight reverse repo"}
+  macro:
+    # Revised series: backtests use ALFRED first-release values only.
+    CPIAUCSL: {freq: monthly, rule: alfred_release, revised: true, desc: "CPI-U"}
+    PCEPILFE: {freq: monthly, rule: alfred_release, revised: true, desc: "Core PCE price index"}
+    PAYEMS:   {freq: monthly, rule: alfred_release, revised: true, desc: "Nonfarm payrolls"}
+    UNRATE:   {freq: monthly, rule: alfred_release, revised: true, desc: "Unemployment rate"}
+    M2SL:     {freq: monthly, rule: alfred_release, revised: true, desc: "M2 money stock"}
+    ICSA:     {freq: weekly, rule: alfred_release, revised: true, desc: "Initial jobless claims"}
+
+# Rule-based FRED series whose availability is floored at the actual ALFRED vintage
+# date where one exists (FRED sometimes posts H.4.1 data days late, e.g. Christmas weeks).
+alfred_floor_series: [WALCL, WTREGEN]
+alfred_floor_max_lag_days: 30   # older first vintages are bulk loads, not release dates
+
+prices:
+  # History: Yahoo Finance. Live: Alpaca (fallback IBKR, then delayed Yahoo with warning flag).
+  history_provider: yahoo
+  live_provider: alpaca
+  live_fallbacks: [ibkr, yahoo_delayed]
+  etfs: [SPY, RSP, QQQ, IWM, HYG, LQD, IEF, TLT, SHY, UUP, GLD, USO, CPER, XLY, XLP, SMH]
+  rule: etf_close
+  rule_open: etf_open
+  # Yahoo bad ticks: a move beyond `threshold` that reverses the next day (net move
+  # under `reversal_tolerance` x the spike) is a data error; that bar is set missing.
+  bad_tick: {threshold: 0.25, reversal_tolerance: 0.5}
+
+volatility:
+  tickers: ["^VIX", "^VIX3M", "^VVIX", "^SKEW"]
+  rule: cboe_close
+  rule_open: etf_open
+
+cftc:
+  api_url: "https://publicreporting.cftc.gov/resource/gpe5-46if.json"
+  # Traders in Financial Futures, E-mini S&P 500 (CME). Leveraged funds + asset managers net.
+  report: traders_in_financial_futures
+  contract_code: "13874A"
+  rule: cftc_cot
+
+naaim:
+  # Weekly xlsx, located via the naaim.org WordPress media search (no API).
+  media_search_url: "https://naaim.org/wp-json/wp/v2/media"
+  file_prefix: USE_Data
+  rule: naaim_weekly
+
+# Start of research history (VIX3M and HYG begin ~2007).
+history_start: "2007-01-01"

@@ -1,0 +1,13 @@
+# Locked holdout. Reading any data on or after `start` raises HoldoutLockedError
+# unless the run is Phase 4 (env REGIME_PHASE >= unlock_phase).
+# Set these before the research starts and never move them after.
+
+start: "2022-01-01"
+unlock_phase: 4
+research:
+  start: "2007-01-01"
+  end: "2021-12-31"
+# After the one-time Phase 4 run (2026-12-14) this file exists and the holdout counts as
+# consumed: live code may read 2022+ data without REGIME_PHASE. The holdout check itself
+# refuses to run again while it exists. (User decision 2026-12-14.)
+consumed_marker: research/holdout_run.lock

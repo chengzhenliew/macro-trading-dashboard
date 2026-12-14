@@ -1,0 +1,19 @@
+# Scheduled event calendars. Dates live in the store's `events` table, not here:
+#   cpi, payrolls: ALFRED first-release dates of CPIAUCSL / PAYEMS (Store.release_dates)
+#   fomc: scheduled FOMC decision dates from federalreserve.gov (regime.ingest.fomc;
+#         unscheduled meetings, calls and notation votes excluded). Approved 2026-12-14.
+calendars: [cpi, payrolls, fomc]
+
+# Upcoming BLS release dates, for display only ("next CPI on ..."); features never use
+# these. bls.gov blocks automated access without contact details in the User-Agent, so the
+# list is maintained by hand once a year (user decision 2026-12-14). Source: BLS schedule
+# pages for CPI and the Employment Situation (2027 schedule last modified 2026-11-09),
+# cross-checked with third-party calendars. All releases 8:30 ET. Update when BLS
+# publishes the next year's schedule (usually in the autumn); the dashboard warns when
+# the list runs out. Dates can move (e.g. a government shutdown): check bls.gov.
+scheduled_releases:
+  cpi: ["2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13", "2027-05-12", "2027-06-10",
+        "2027-07-14", "2027-08-11", "2027-09-14", "2027-10-14", "2027-11-10", "2027-12-10"]
+  payrolls: ["2027-01-08", "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07",
+             "2027-06-04", "2027-07-02", "2027-08-06", "2027-09-03", "2027-10-08",
+             "2027-11-05", "2027-12-03"]

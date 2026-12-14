@@ -1,0 +1,220 @@
+{
+  "period": [
+    "2022-01-03",
+    "2026-12-11"
+  ],
+  "days": 1241,
+  "costs": {
+    "bps_per_side": 3.0,
+    "borrow_fee_annual": 0.003
+  },
+  "metrics": {
+    "buy_hold": {
+      "cagr": 0.096361,
+      "vol": 0.175771,
+      "sharpe": 0.376454,
+      "sortino": 0.518398,
+      "max_dd": -0.244711,
+      "calmar": 0.393777,
+      "hit_rate": 0.525,
+      "avg_trade_days": 1240.0,
+      "trades_per_year": 0.203226,
+      "turnover_per_year": 0.0,
+      "pct_invested": 1.0,
+      "days": 1240,
+      "pct_days_short": 0.0,
+      "short_excess_sum": 0.0,
+      "short_hit_rate": NaN,
+      "worst_short_spell": 0.0,
+      "short_spells": 0,
+      "avg_exposure": 1.0
+    },
+    "vol_target_buy_hold": {
+      "cagr": 0.085297,
+      "vol": 0.12079,
+      "sharpe": 0.396722,
+      "sortino": 0.555167,
+      "max_dd": -0.148078,
+      "calmar": 0.57603,
+      "hit_rate": 0.525,
+      "avg_trade_days": 1240.0,
+      "trades_per_year": 0.203226,
+      "turnover_per_year": 3.973275,
+      "pct_invested": 0.806209,
+      "days": 1240,
+      "pct_days_short": 0.0,
+      "short_excess_sum": 0.0,
+      "short_hit_rate": NaN,
+      "worst_short_spell": 0.0,
+      "short_spells": 0,
+      "avg_exposure": 0.806209
+    },
+    "ma200_trend": {
+      "cagr": 0.071797,
+      "vol": 0.115008,
+      "sharpe": 0.301903,
+      "sortino": 0.359359,
+      "max_dd": -0.185924,
+      "calmar": 0.386165,
+      "hit_rate": 0.536126,
+      "avg_trade_days": 56.176471,
+      "trades_per_year": 3.454839,
+      "turnover_per_year": 6.706452,
+      "pct_invested": 0.770161,
+      "days": 1240,
+      "pct_days_short": 0.0,
+      "short_excess_sum": 0.0,
+      "short_hit_rate": NaN,
+      "worst_short_spell": 0.0,
+      "short_spells": 0,
+      "avg_exposure": 0.770161
+    },
+    "rule_regime_filter": {
+      "cagr": 0.073455,
+      "vol": 0.155975,
+      "sharpe": 0.268117,
+      "sortino": 0.359724,
+      "max_dd": -0.292882,
+      "calmar": 0.250801,
+      "hit_rate": 0.524329,
+      "avg_trade_days": 70.117647,
+      "trades_per_year": 3.454839,
+      "turnover_per_year": 6.706452,
+      "pct_invested": 0.96129,
+      "days": 1240,
+      "pct_days_short": 0.0,
+      "short_excess_sum": 0.0,
+      "short_hit_rate": NaN,
+      "worst_short_spell": 0.0,
+      "short_spells": 0,
+      "avg_exposure": 0.96129
+    },
+    "har_vol_target_t01": {
+      "cagr": 0.069817,
+      "vol": 0.117362,
+      "sharpe": 0.282376,
+      "sortino": 0.391097,
+      "max_dd": -0.170646,
+      "calmar": 0.409133,
+      "hit_rate": 0.525,
+      "avg_trade_days": 1240.0,
+      "trades_per_year": 0.203226,
+      "turnover_per_year": 4.085392,
+      "pct_invested": 0.789841,
+      "days": 1240,
+      "pct_days_short": 0.0,
+      "short_excess_sum": 0.0,
+      "short_hit_rate": NaN,
+      "worst_short_spell": 0.0,
+      "short_spells": 0,
+      "avg_exposure": 0.789841
+    },
+    "cycle2_final_t06": {
+      "cagr": 0.052082,
+      "vol": 0.074198,
+      "sharpe": 0.165383,
+      "sortino": 0.193443,
+      "max_dd": -0.084454,
+      "calmar": 0.616687,
+      "hit_rate": 0.522293,
+      "avg_trade_days": 45.791667,
+      "trades_per_year": 4.877419,
+      "turnover_per_year": 12.77281,
+      "pct_invested": 0.470221,
+      "days": 1240,
+      "pct_days_short": 0.0,
+      "short_excess_sum": 0.0,
+      "short_hit_rate": NaN,
+      "worst_short_spell": 0.0,
+      "short_spells": 0,
+      "avg_exposure": 0.470221
+    }
+  },
+  "claims": {
+    "C1": {
+      "realised_vol": 0.12079,
+      "max_dd": -0.148078,
+      "max_dd_limit": -0.1468266,
+      "pass": false
+    },
+    "C2": {
+      "r2_log_vol": 0.4233232506168174,
+      "n": 1221,
+      "pass": true
+    },
+    "C3": {
+      "days_by_state": {
+        "0": 339,
+        "1": 367,
+        "2": 384,
+        "3": 131
+      },
+      "fwd_vol_by_state": {
+        "0": 0.1298,
+        "1": 0.122,
+        "2": 0.1802,
+        "3": 0.2677
+      },
+      "pass": false
+    },
+    "C4": {
+      "auc": 0.5343004493541963,
+      "n": 1221,
+      "base_rate": 0.22768222768222768,
+      "pass": false
+    }
+  },
+  "G3_cycle2_final": {
+    "sharpe": 0.165383,
+    "vol_target_sharpe": 0.396722,
+    "max_dd": -0.084454,
+    "buy_hold_max_dd": -0.244711,
+    "pass": false
+  },
+  "yearly": {
+    "2022": {
+      "buy_hold": -0.1867,
+      "vol_target_buy_hold": -0.1172,
+      "ma200_trend": -0.1416,
+      "rule_regime_filter": -0.24,
+      "har_vol_target_t01": -0.1411,
+      "cycle2_final_t06": -0.0763
+    },
+    "2023": {
+      "buy_hold": 0.2618,
+      "vol_target_buy_hold": 0.206,
+      "ma200_trend": 0.1547,
+      "rule_regime_filter": 0.2618,
+      "har_vol_target_t01": 0.2149,
+      "cycle2_final_t06": 0.1159
+    },
+    "2024": {
+      "buy_hold": 0.2489,
+      "vol_target_buy_hold": 0.2182,
+      "ma200_trend": 0.2489,
+      "rule_regime_filter": 0.2489,
+      "har_vol_target_t01": 0.1958,
+      "cycle2_final_t06": 0.1445
+    },
+    "2025": {
+      "buy_hold": 0.1772,
+      "vol_target_buy_hold": 0.1235,
+      "ma200_trend": 0.1245,
+      "rule_regime_filter": 0.2009,
+      "har_vol_target_t01": 0.1107,
+      "cycle2_final_t06": 0.0697
+    },
+    "2026": {
+      "buy_hold": 0.0423,
+      "vol_target_buy_hold": 0.0267,
+      "ma200_trend": 0.0105,
+      "rule_regime_filter": -0.0144,
+      "har_vol_target_t01": 0.0057,
+      "cycle2_final_t06": 0.0174
+    }
+  },
+  "selection_trials_logged": 26,
+  "trials_counted": 31,
+  "generated": "2026-12-14T07:29:30.878197+00:00",
+  "dry_run": false
+}

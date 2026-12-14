@@ -1,0 +1,78 @@
+# When each observation becomes available (assumed lags). Every stored row gets an
+# `available_at` (UTC) computed from these rules. Never hard-code lags in code.
+# Local times are America/New_York. Calendars:
+#   nyse          NYSE trading days
+#   nyse_federal  NYSE trading days that are also not US federal holidays
+# Every assumption errs late (conservative): a value may look stale, never early.
+
+timezone: America/New_York
+
+rules:
+  fred_daily:
+    # Value for date D is usable from the next business day at 18:00 ET.
+    type: business_day_offset
+    business_days_after_obs: 1
+    time_local: "18:00"
+    calendar: nyse
+  fed_h41:
+    # H.4.1 (Wednesday as-of) published Thursday 16:30 ET; rolls to the next
+    # business day if Thursday is a holiday. Checked against ALFRED in the coverage report.
+    type: weekday_after
+    weekday: Thursday
+    min_days_after: 1
+    time_local: "16:30"
+    calendar: nyse_federal
+    holiday_delay: false
+  alfred_release:
+    # Actual ALFRED vintage (realtime_start) date. BLS/BEA release at 08:30 ET,
+    # Fed H.6 (M2) at 13:00 ET; all are before the 15:30 ET decision.
+    type: vintage
+    time_local: "13:00"
+  etf_close:
+    # Close-derived fields (close, adj_close, high, low, volume): at the session close.
+    type: session_time
+    at: close
+    offset_minutes: 0
+  etf_open:
+    type: session_time
+    at: open
+    offset_minutes: 0
+  cboe_close:
+    # Cboe indices settle 15 minutes after the equity close.
+    type: session_time
+    at: close
+    offset_minutes: 15
+  cftc_cot:
+    # Tuesday as-of data, published Friday 15:30 ET. If any business-day holiday falls
+    # between the as-of date and Friday, publication moves to the next business day.
+    type: weekday_after
+    weekday: Friday
+    min_days_after: 1
+    time_local: "15:30"
+    calendar: nyse_federal
+    holiday_delay: true
+  naaim_weekly:
+    # Wednesday survey; the data file is uploaded Thursday morning (~10:20 ET).
+    # Either way the first decision that can use it is Thursday 15:30 ET.
+    type: weekday_after
+    weekday: Thursday
+    min_days_after: 1
+    time_local: "12:00"
+    calendar: nyse
+    holiday_delay: false
+
+# Known publication delays. Rows of `rule` with obs_date in [obs_start, obs_end]
+# are not available before `not_before` (local time_local): the date each backlog was fully
+# cleared per CFTC announcements (reviewed and approved 2026-12-14). Earlier catch-up reports
+# are treated as available only once the whole backlog cleared: stale, never early.
+overrides:
+  - {rule: cftc_cot, obs_start: "2013-10-01", obs_end: "2013-10-29", not_before: "2013-11-08", time_local: "15:30",
+     why: "Oct 2013 government shutdown; catch-up from 2013-10-25, back on the normal schedule by
+       the 2013-11-08 release (CFTC release 6745-13)"}
+  - {rule: cftc_cot, obs_start: "2018-12-19", obs_end: "2019-02-26", not_before: "2019-03-08", time_local: "15:30",
+     why: "Dec 2018-Jan 2019 government shutdown; last pre-shutdown report 2018-12-21 (as of 12-18);
+       catch-up from 2019-02-01, first current report 2019-03-08 (as of 03-05). Window starts the
+       day after 12-18 to cover the Christmas-week report dated Monday 12-24"}
+  - {rule: cftc_cot, obs_start: "2025-09-30", obs_end: "2025-12-23", not_before: "2025-12-29", time_local: "15:30",
+     why: "Oct-Nov 2025 government shutdown; publication resumed 2025-11-19, backlog cleared by
+       2025-12-29 (CFTC releases 9138-25, 9147-25)"}

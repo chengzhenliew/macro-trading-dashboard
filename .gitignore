@@ -1,0 +1,34 @@
+# data (never commit)
+data/raw/
+data/cache/
+data/*.duckdb
+data/*.duckdb.wal
+data/*.parquet
+data/features/
+data/research/
+data/signals/
+artifacts/
+logs/
+
+# secrets
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# notebooks
+.ipynb_checkpoints/
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/
