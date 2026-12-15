@@ -115,7 +115,7 @@ def test_dashboard_renders_from_synthetic_store(tmp_path: Path,
     app = Path(__file__).parents[1] / "src" / "regime" / "dashboard" / "app.py"
     at = AppTest.from_file(str(app), default_timeout=60).run()
     assert not at.exception, at.exception
-    assert at.title[0].value == "SPY risk monitor"
+    assert at.subheader[0].value == "SPY risk monitor"
     assert len(at.tabs) == 7
     labels = [m.label for m in at.metric]
     assert "Suggested SPY exposure" in labels
@@ -178,3 +178,15 @@ def test_bls_schedule_is_sane_and_upcoming_works() -> None:
     assert ev["Next payrolls release"] == pd.Timestamp("2027-01-08")
     late = {e["event"]: e["date"] for e in upcoming_releases(pd.Timestamp("2028-01-01"))}
     assert pd.isna(late["Next CPI release"])          # list ran out -> dashboard warns
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_tooltips_are_opaque_and_readable(theme: str) -> None:
+    d = _daily()
+    names = {0: "a", 1: "b", 2: "c", 3: "d"}
+    figs = [charts.regime_history(d, names, theme), charts.regime_bars(d.iloc[-1], names, theme),
+            charts.lines(d, {"rv20": "rv"}, theme), charts.exposure_area(d, theme)]
+    for fig in figs:
+        hl = fig.layout.hoverlabel
+        assert hl.bgcolor.startswith("#") and len(hl.bgcolor) == 7     # opaque hex
+        assert hl.font.color != hl.bgcolor

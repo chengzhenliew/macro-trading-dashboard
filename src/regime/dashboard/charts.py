@@ -20,12 +20,22 @@ def ink(theme: str) -> tuple[str, str]:
     return ("#efefef", "#0e1117") if theme == "dark" else ("#191919", "#ffffff")
 
 
+# Opaque tooltip surfaces: unified hover boxes otherwise inherit the transparent paper
+# background and the text floats unreadably over the chart.
+TOOLTIP = {"light": {"bg": "#ffffff", "border": "#c9c9c9", "text": "#191919"},
+           "dark": {"bg": "#262730", "border": "#4a4a55", "text": "#efefef"}}
+
+
 def _layout(fig: go.Figure, height: int, theme: str) -> go.Figure:
     fg, _ = ink(theme)
     grid = "#383838" if theme == "dark" else "#e6e6e6"
+    tip = TOOLTIP["dark" if theme == "dark" else "light"]
     fig.update_layout(height=height, margin=dict(l=10, r=16, t=36, b=10), hovermode="x unified",
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       font=dict(color=fg, size=12),
+                      hoverlabel=dict(bgcolor=tip["bg"], bordercolor=tip["border"],
+                                      font=dict(color=tip["text"], size=13),
+                                      namelength=-1),
                       legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0,
                                   traceorder="normal"))
     fig.update_xaxes(showgrid=False, linecolor=grid, automargin=True)

@@ -45,13 +45,34 @@ def claims(d: dict[str, Any]) -> dict[str, bool]:
     return {k: bool(c.get(k, {}).get("pass", False)) for k in ("C1", "C2", "C3", "C4")}
 
 
+MACRO_GRID = [
+    ({"dgs2": "2y", "dgs10": "10y"}, "Treasury yields (%)", None),
+    ({"slope_2s10s": "2s10s", "slope_3m10y": "3m10y"}, "Curve slope (pp)", 0.0),
+    ({"real10": "10y real", "breakeven10": "10y breakeven"}, "Real yield & inflation (%)", None),
+    ({"hyg_ief_z": "HY (HYG/IEF)", "lqd_ief_z": "IG (LQD/IEF)"},
+     "Credit vs Treasuries (1y z-score)", 0.0),
+    ({"net_liquidity_tn": "Net liquidity"}, "Fed assets − TGA − RRP ($tn)", None),
+    ({"vix": "VIX"}, "VIX", None),
+    ({"vix_vix3m": "VIX/VIX3M"}, "VIX term structure (>1 = inverted)", 1.0),
+]
+
+
+def macro_grid(m: pd.DataFrame, theme: str, ncols: int = 2, height: int = 250) -> None:
+    """The macro charts in a grid; shared by the Today and Macro tabs."""
+    for row in range(0, len(MACRO_GRID), ncols):
+        cs = st.columns(ncols)
+        for c_, (cols, title, hl) in zip(cs, MACRO_GRID[row:row + ncols], strict=False):
+            c_.plotly_chart(charts.lines(m, cols, theme, height, None, title, hl),
+                            width="stretch", theme=None)
+
+
 def main() -> None:
     st.set_page_config(page_title="SPY risk monitor", layout="wide")
     root = Path(os.environ.get("REGIME_SIGNALS_DIR", SIGNALS_DIR))
     d = load(str(root), _stamp(root))
     daily = d["daily"]
     if daily.empty:
-        st.title("SPY risk monitor")
+        st.subheader("SPY risk monitor", anchor=False)
         st.error("No signals yet. Run `uv run python -m regime.live.run` first.")
         return
     theme = getattr(getattr(st.context, "theme", None), "type", None) or "light"
@@ -62,7 +83,7 @@ def main() -> None:
     runs = d["runs"]
     last = runs.iloc[-1].to_dict() if not runs.empty else {}
 
-    st.title("SPY risk monitor")
+    st.subheader("SPY risk monitor", anchor=False)
     status = last.get("status", "unknown")
     badge = {"ok": ":green[● data ok]", "warn": ":orange[● warnings]",
              "error": ":red[● last run failed]", "waiting": ":orange[● waiting for data]"}
@@ -71,9 +92,6 @@ def main() -> None:
     st.markdown(f"As of the **{asof:%a %d %b %Y}** close · {badge.get(status, status)} · "
                 f"last run {ran:%d %b %H:%M %Z} · model `{last.get('version', '?')}`"
                 if last else f"As of {asof:%d %b %Y}")
-    st.caption("Shows the market's risk state, not a return forecast. Two research cycles "
-               "(31 trials, after costs) found no model that beat buy-and-hold; the suggested "
-               "position is a fixed volatility-target rule, not a prediction.")
 
     tabs = st.tabs(["Today", "Regimes", "Volatility & position", "Macro", "Performance",
                     "Research & gates", "Data health"])
@@ -97,15 +115,6 @@ def main() -> None:
         term = "inverted" if today.vix_vix3m >= 1 else "normal"
         c[4].metric(f"VIX (VIX/VIX3M {today.vix_vix3m:.2f}, {term})", f"{today.vix:.1f}",
                     f"{today.vix - prev.vix:+.1f}", delta_color="inverse")
-        if not ok["C1"]:
-            hc = d["holdout_results"]["claims"]["C1"]
-            st.warning(f"Holdout check C1 failed narrowly: vol targeting's 2022+ max drawdown "
-                       f"was {hc['max_dd']:.1%} vs a {hc['max_dd_limit']:.1%} limit. It still "
-                       "cut risk versus buy-and-hold, but not by as much as required.")
-        if not ok["C3"]:
-            st.warning("Holdout check C3 failed: 'Calm bull' and 'Quiet bull' had about the "
-                       "same volatility after 2021. The choppy and stress regimes stayed "
-                       "clearly riskier. Read the two bull regimes as one.")
         left, right = st.columns([3, 1])
         with left:
             recent = daily[daily.index >= asof - pd.DateOffset(years=2)]
@@ -126,10 +135,8 @@ def main() -> None:
             else:
                 st.caption("CPI and payrolls dates: BLS schedule, kept by hand in "
                            "config/events.yaml; check bls.gov for changes.")
-        if not ok["C4"]:
-            st.info("The downside-probability panel is hidden: its 2022+ AUC was "
-                    f"{d['holdout_results']['claims']['C4']['auc']:.3f}, below the 0.55 "
-                    "pre-set bar (claim C4).")
+        recent_macro = d["macro"][d["macro"].index >= asof - pd.DateOffset(years=2)]
+        macro_grid(recent_macro, theme, ncols=3, height=220)
 
     # ---------------------------------------------------------------- Regimes
     with tabs[1]:
@@ -172,23 +179,7 @@ def main() -> None:
 
     # ---------------------------------------------------------------- Macro
     with tabs[3]:
-        m = d["macro"]
-        grid = [
-            ({"dgs2": "2y", "dgs10": "10y"}, "Treasury yields (%)", None, None),
-            ({"slope_2s10s": "2s10s", "slope_3m10y": "3m10y"}, "Curve slope (pp)", None, 0.0),
-            ({"real10": "10y real", "breakeven10": "10y breakeven"}, "Real yield & inflation (%)",
-             None, None),
-            ({"hyg_ief_z": "HY (HYG/IEF)", "lqd_ief_z": "IG (LQD/IEF)"},
-             "Credit vs Treasuries (1y z-score)", None, 0.0),
-            ({"net_liquidity_tn": "Net liquidity"}, "Fed assets − TGA − RRP ($tn)", None, None),
-            ({"vix": "VIX"}, "VIX", None, None),
-            ({"vix_vix3m": "VIX/VIX3M"}, "VIX term structure (>1 = inverted)", None, 1.0),
-        ]
-        for row in range(0, len(grid), 2):
-            cs = st.columns(2)
-            for c_, (cols, title, fmt, hl) in zip(cs, grid[row:row + 2], strict=False):
-                c_.plotly_chart(charts.lines(m, cols, theme, 250, fmt, title, hl),
-                                width="stretch", theme=None)
+        macro_grid(d["macro"], theme)
         st.caption("HY/IG option-adjusted spreads are not available free before Dec 2023, so "
                    "credit is shown as ETF ratios (higher = credit outperforming).")
 
