@@ -64,6 +64,8 @@ uv run python -m regime.live.run            # daily job (idempotent; --force, --
 uv run streamlit run src/regime/dashboard/app.py
 ./scripts/install_launchd.sh                 # hourly job on this Mac (log: data/logs/live.log)
 ./scripts/uninstall_launchd.sh
+./scripts/install_dashboard.sh              # dashboard at login, http://localhost:8599; re-run to restart
+./scripts/uninstall_dashboard.sh
 ```
 
 - Runs after the NYSE close (+45 min), so live values use the same read times as research.
