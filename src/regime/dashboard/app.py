@@ -18,7 +18,8 @@ import streamlit as st
 
 from regime.config import PROJECT_ROOT, load_config
 from regime.dashboard import charts
-from regime.live.signals import SIGNALS_DIR, SignalStore
+from regime.dashboard.explain import INPUT_GUIDE, READING_TOGETHER, guide_table, readings_table
+from regime.live.signals import SIGNALS_DIR, TABLES, SignalStore
 
 RESEARCH = PROJECT_ROOT / "research"
 
@@ -26,8 +27,7 @@ RESEARCH = PROJECT_ROOT / "research"
 @st.cache_data(ttl=60)
 def load(root: str, stamp: float) -> dict[str, Any]:
     s = SignalStore(Path(root))
-    out = {t: s.read(t) for t in ("daily", "macro", "events", "regime_profile", "performance",
-                                  "health")}
+    out = {t: s.read(t) for t in TABLES}
     out["runs"] = s.runs()
     for name in ("holdout_results", "cycle2_results", "phase3_results"):
         p = RESEARCH / f"{name}.json"
@@ -160,6 +160,16 @@ def main() -> None:
         if not ok["C3"]:
             st.warning("Claim C3 failed out of sample: the two bull regimes are not "
                        "distinguishable by risk after 2021.")
+        st.markdown("**What the regime model looks at**")
+        if not d["regime_inputs"].empty:
+            st.dataframe(readings_table(d["regime_inputs"], names), hide_index=True,
+                         width="stretch")
+            st.caption(f"Readings for {d['regime_inputs']['date'].iloc[0]:%a %d %b %Y}. "
+                       "Z-score = the 5-day average compared with its own past year, in "
+                       "standard deviations: 0 is normal, beyond ±2 is unusual. The regime "
+                       "columns show each regime's average z-score in the current model.")
+        st.markdown(guide_table(INPUT_GUIDE))
+        st.markdown(READING_TOGETHER)
 
     # ---------------------------------------------------------------- Volatility
     with tabs[2]:

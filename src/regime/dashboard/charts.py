@@ -78,7 +78,11 @@ def regime_history(daily: pd.DataFrame, names: dict[int, str], theme: str = "lig
                       row=2, col=1)
     fig.update_yaxes(type="log", title_text="SPY ($, log)", row=1, col=1)
     fig.update_yaxes(range=[0, 1], tickformat=".0%", title_text="P(regime)", row=2, col=1)
-    return _layout(fig, height, theme)
+    fig = _layout(fig, height, theme)
+    # Pinned to the figure's top edge: placed relative to the plot, the legend overlaps it
+    # when the chart is first drawn inside a hidden tab (its size is measured as zero).
+    fig.update_layout(legend=dict(yref="container", y=0.99, yanchor="top"))
+    return fig
 
 
 def regime_bars(today: pd.Series, names: dict[int, str], theme: str = "light") -> go.Figure:

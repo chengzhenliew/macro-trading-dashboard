@@ -89,6 +89,20 @@ def regime_probabilities(data: Any, first: pd.Timestamp, reg: ModelRegistry | No
     return pd.concat(parts)
 
 
+def regime_inputs(features: pd.DataFrame, means: np.ndarray, columns: list[str]
+                  ) -> pd.DataFrame:
+    """Latest HMM inputs: raw value, the z-score the HMM sees, and each regime's average
+    z-score in the HMM in use (``typical_0`` .. ``typical_3``)."""
+    last = features.iloc[-1]
+    base = [c.removeprefix("regime_") for c in columns]
+    out = pd.DataFrame({"input": base, "value": [last[b] for b in base],
+                        "z": [last[c] for c in columns]})
+    for k in range(means.shape[0]):
+        out[f"typical_{k}"] = means[k]
+    out["date"] = features.index[-1]
+    return out
+
+
 def net_liquidity(inputs: FeatureInputs, dates: pd.DatetimeIndex) -> pd.Series:
     """Fed assets - TGA - RRP in $ trillions (RRP is 0 before the facility, as in features)."""
     p = Panels(inputs, dates)
@@ -165,6 +179,8 @@ def compute(store: Store, decision_date: pd.Timestamp, now: pd.Timestamp
 
     reg = registry()
     probs = regime_probabilities(data, first, reg)
+    n_states = int(cfg["cycle2"]["n_states"])
+    hmm = reg.load(f"hmm_{n_states}_{folds(data.dates, 3, first)[-1][0]:%Y%m%d}")
     vol = vol_run("har", data, first_test=first, registry=reg)
     idx = probs.index
     exposure = vol_targeted(f["rv20"], float(live["vol_target_annual"])).reindex(idx)
@@ -199,6 +215,7 @@ def compute(store: Store, decision_date: pd.Timestamp, now: pd.Timestamp
         ev.append({"event": name, "date": rd[rd <= decision_date].max()})
     events = pd.DataFrame(ev)
     return {"daily": daily, "market": market, "macro": macro, "events": events,
+            "regime_inputs": regime_inputs(f, hmm.means_, hmm.columns_),
             "health": health_table(inputs, now)}
 
 
@@ -297,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         sig.write("daily", daily)
         sig.write("performance", performance_table(daily, out["market"]))
         sig.write("regime_profile", regime_profile(daily, out["market"]["close"]))
-        for name in ("macro", "events", "health"):
+        for name in ("macro", "events", "regime_inputs", "health"):
             sig.write(name, out[name])
         stale = out["health"].query("status == 'stale'")["series_id"].tolist()
         drift_ok = diff <= PARITY_TOL and diff_regime <= REGIME_PARITY_TOL

@@ -10,8 +10,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from regime.backtest.walk_forward import regime_columns
 from regime.dashboard import charts
-from regime.live.run import expected_decision_date, parity
+from regime.live.run import expected_decision_date, parity, regime_inputs
 from regime.live.signals import SignalStore
 
 
@@ -106,6 +107,9 @@ def test_dashboard_renders_from_synthetic_store(tmp_path: Path,
                                             "name": ["a", "b", "c", "d"],
                                             "share_of_days": .25, "fwd20_vol": .1,
                                             "next_day_ret_ann": .1, "next_day_vol_ann": .1}))
+    cols = regime_columns()
+    feats = pd.DataFrame(0.5, index=d.index, columns=cols + [c[7:] for c in cols])
+    s.write("regime_inputs", regime_inputs(feats, np.zeros((4, len(cols))), cols))
     s.write("performance", pd.DataFrame({"vt_net": 0.0003, "bh_net": 0.0004, "cash": 0.0001,
                                          "exposure_held": 1.0, "period": "research"},
                                         index=d.index))
@@ -116,6 +120,8 @@ def test_dashboard_renders_from_synthetic_store(tmp_path: Path,
     at = AppTest.from_file(str(app), default_timeout=60).run()
     assert not at.exception, at.exception
     assert at.subheader[0].value == "SPY risk monitor"
+    assert any("What it captures" in m.value for m in at.tabs[1].markdown)
+    assert any("Z-score" in t.value.columns for t in at.tabs[1].dataframe)
     assert len(at.tabs) == 7
     labels = [m.label for m in at.metric]
     assert "Suggested SPY exposure" in labels
@@ -190,3 +196,20 @@ def test_tooltips_are_opaque_and_readable(theme: str) -> None:
         hl = fig.layout.hoverlabel
         assert hl.bgcolor.startswith("#") and len(hl.bgcolor) == 7     # opaque hex
         assert hl.font.color != hl.bgcolor
+
+
+def test_every_hmm_input_is_explained() -> None:
+    from regime.dashboard.explain import INPUT_GUIDE
+    assert [f"regime_{k}" for k in INPUT_GUIDE] == regime_columns()
+
+
+def test_regime_inputs_use_latest_row() -> None:
+    cols = regime_columns()
+    idx = pd.bdate_range("2026-12-10", periods=3)
+    f = pd.DataFrame(0.0, index=idx, columns=cols + [c[7:] for c in cols])
+    f.loc[idx[-1], cols[0]], f.loc[idx[-1], cols[0][7:]] = -2.7, -0.049
+    means = np.arange(4 * len(cols), dtype=float).reshape(4, -1)
+    out = regime_inputs(f, means, cols)
+    assert out.loc[0, "z"] == -2.7 and out.loc[0, "value"] == -0.049
+    assert out["typical_3"].tolist() == means[3].tolist()
+    assert (out["date"] == idx[-1]).all()
