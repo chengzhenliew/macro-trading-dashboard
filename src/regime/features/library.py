@@ -25,7 +25,7 @@ from regime.features.inputs import (
     release_change_of_change,
 )
 
-UsedBy = Literal["both", "signal", "regime"]
+UsedBy = Literal["both", "signal", "regime", "research"]  # research: no model in use reads it
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,8 @@ SPECS: tuple[FeatureSpec, ...] = (
     _s("slope_2s10s", R, "both", "10Y - 2Y"),
     _s("slope_3m10y", R, "both", "10Y - 3M"),
     _s("slope_2s10s_chg20", R, "both", "2s10s 20-day change"),
+    _s("slope_3m2y_chg20", R, "research", "2Y - 3M 20-day change (policy path, cycle 3)"),
+    _s("curve_fly_chg20", R, "research", "2x1Y - 3M - 2Y 20-day change (hump, cycle 3)"),
     _s("real10", R, "both", "10Y TIPS real yield"),
     _s("breakeven10", R, "both", "10Y breakeven inflation"),
     _s("shy_ret_20", R, "both", "SHY 20-day return (Fed-path proxy, same-day)"),
@@ -132,12 +134,19 @@ REGIME_SPECS: tuple[FeatureSpec, ...] = tuple(
     _s(f"regime_{b}", "regime_inputs", "regime",
        f"{b}: 5-day mean, 252-day z-score (HMM input)", "regime_input") for b in REGIME_BASE)
 
+# Candidate HMM inputs (cycle 3 research), scaled exactly like the HMM inputs in use.
+CANDIDATE_BASE: tuple[str, ...] = tuple(load_config("model")["cycle3"]["candidates"])
+CANDIDATE_SPECS: tuple[FeatureSpec, ...] = tuple(
+    _s(f"regime_{b}", "regime_inputs", "research",
+       f"{b}: 5-day mean, 252-day z-score (candidate HMM input)", "regime_input")
+    for b in CANDIDATE_BASE)
+
 ETFS = ("SPY", "RSP", "QQQ", "IWM", "HYG", "LQD", "IEF", "TLT", "SHY", "UUP", "GLD", "USO",
         "CPER", "XLY", "XLP", "SMH")
 REQUIRED_SERIES: tuple[str, ...] = (
     *(f"{t}:adj_close" for t in ETFS),
     "^VIX:close", "^VIX3M:close", "^VVIX:close", "^SKEW:close",
-    "DGS3MO", "DGS2", "DGS10", "DGS30", "DFII10", "T10YIE", "WALCL", "WTREGEN", "RRPONTSYD",
+    "DGS3MO", "DGS1", "DGS2", "DGS10", "DGS30", "DFII10", "T10YIE", "WALCL", "WTREGEN", "RRPONTSYD",
     "CPIAUCSL", "PCEPILFE", "PAYEMS", "UNRATE", "M2SL", "ICSA",
     "CFTC_ES:lev_long", "CFTC_ES:lev_short", "CFTC_ES:am_long", "CFTC_ES:am_short",
     "CFTC_ES:oi", "NAAIM:number",
@@ -146,7 +155,7 @@ REQUIRED_SERIES: tuple[str, ...] = (
 
 def all_specs(include_fomc: bool = True) -> tuple[FeatureSpec, ...]:
     """Specs of every built column (``days_to_fomc`` only when a calendar is configured)."""
-    specs = SPECS + REGIME_SPECS
+    specs = SPECS + REGIME_SPECS + CANDIDATE_SPECS
     return specs if include_fomc else tuple(s for s in specs if s.name != "days_to_fomc")
 
 
@@ -223,7 +232,7 @@ def build_features(
     f["skew"] = p.get("^SKEW:close")
 
     # Rates and Fed
-    y = {k: p.get(k) for k in ("DGS3MO", "DGS2", "DGS10", "DGS30")}
+    y = {k: p.get(k) for k in ("DGS3MO", "DGS1", "DGS2", "DGS10", "DGS30")}
     for k in ("DGS2", "DGS10", "DGS30"):
         f[k.lower()] = y[k]
         for n in (5, 20):
@@ -231,6 +240,8 @@ def build_features(
     f["slope_2s10s"] = y["DGS10"] - y["DGS2"]
     f["slope_3m10y"] = y["DGS10"] - y["DGS3MO"]
     f["slope_2s10s_chg20"] = f["slope_2s10s"].diff(20)
+    f["slope_3m2y_chg20"] = (y["DGS2"] - y["DGS3MO"]).diff(20)
+    f["curve_fly_chg20"] = (2 * y["DGS1"] - y["DGS3MO"] - y["DGS2"]).diff(20)
     f["real10"] = p.get("DFII10")
     f["breakeven10"] = p.get("T10YIE")
     f["shy_ret_20"] = tf.log_ret(px["SHY"], 20)
@@ -296,7 +307,7 @@ def build_features(
 
     # Regime (HMM) inputs: weekly-smoothed, rolling z-scored
     sm = int(cfg["regime_smoothing_days"])
-    for b in REGIME_BASE:
+    for b in REGIME_BASE + CANDIDATE_BASE:
         f[f"regime_{b}"] = tf.zscore(tf.smooth(f[b], sm), zw)
 
     out = pd.DataFrame(f, index=dates).replace([np.inf, -np.inf], np.nan)

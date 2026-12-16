@@ -4,6 +4,7 @@
 fred:
   rates:
     DGS3MO: {freq: daily, rule: fred_daily, desc: "3M Treasury yield (also cash rate)"}
+    DGS1:   {freq: daily, rule: fred_daily, desc: "1Y Treasury yield (approved 2026-12-16)"}
     DGS2:   {freq: daily, rule: fred_daily, desc: "2Y Treasury yield"}
     DGS10:  {freq: daily, rule: fred_daily, desc: "10Y Treasury yield"}
     DGS30:  {freq: daily, rule: fred_daily, desc: "30Y Treasury yield"}

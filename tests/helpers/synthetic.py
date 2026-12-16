@@ -31,7 +31,7 @@ def synthetic_inputs(seed: int = 0, start: str = START, end: str = END) -> Featu
         add(f"{t}:adj_close", days, _walk(rng, n, 100, 0.01), "etf_close", "prices")
     for t, lvl in (("^VIX", 20), ("^VIX3M", 22), ("^VVIX", 90), ("^SKEW", 120)):
         add(f"{t}:close", days, _walk(rng, n, lvl, 0.04), "cboe_close", "prices")
-    for sid, lvl in (("DGS3MO", 0.5), ("DGS2", 1.0), ("DGS10", 3.0), ("DGS30", 4.0),
+    for sid, lvl in (("DGS3MO", 0.5), ("DGS1", 0.8), ("DGS2", 1.0), ("DGS10", 3.0), ("DGS30", 4.0),
                      ("DFII10", 1.0), ("T10YIE", 2.0), ("RRPONTSYD", 100.0)):
         vals = lvl + np.cumsum(rng.normal(0, 0.03, n))
         keep = rng.random(n) > 0.02  # a few missing days

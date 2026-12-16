@@ -144,3 +144,14 @@ live:
                  3: "Stress / sell-off"}
   # Panel visibility follows research/holdout_plan.md (claims C1-C4), read from
   # research/holdout_results.json; never changed by hand.
+
+# Research cycle 3 (research/cycle3_plan.md): candidate HMM inputs. Built by the feature library
+# with used_by "research", so no existing model reads them. Kept outside `regime:` so the live
+# model version does not change.
+cycle3:
+  candidates: [slope_3m2y_chg20, curve_fly_chg20]
+  replaces: slope_2s10s_chg20
+  noise_draws: 20
+  bootstrap: {block: 60, n_boot: 5000, seed: 0}
+  min_r2_gain: 0.01
+  alt_seeds: [17, 27, 37, 47]
