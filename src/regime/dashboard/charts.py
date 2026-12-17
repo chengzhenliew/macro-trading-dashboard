@@ -122,6 +122,26 @@ def lines(df: pd.DataFrame, cols: dict[str, str], theme: str = "light", height: 
     return fig
 
 
+def yield_curve(yields: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp,
+                maturities: dict[str, tuple[str, float]], theme: str = "light",
+                height: int = 320) -> go.Figure:
+    """Treasury curve on two dates, maturity on a log axis. The past curve is dashed."""
+    cols = list(maturities)
+    years = [maturities[c][1] for c in cols]
+    labels = [maturities[c][0] for c in cols]
+    fig = go.Figure()
+    for day, color, dash in ((start, SERIES[1], "dash"), (end, SERIES[0], "solid")):
+        fig.add_trace(go.Scatter(x=years, y=yields.loc[day, cols], mode="lines+markers",
+                                 name=f"{day:%d %b %Y}", line=dict(color=color, width=2, dash=dash),
+                                 marker=dict(size=8), hovertemplate="%{y:.2f}%"))
+    fig = _layout(fig, height, theme)
+    fig.update_xaxes(type="log", tickvals=years, ticktext=labels)
+    fig.update_yaxes(ticksuffix="%")
+    fig.update_layout(title=dict(text="Treasury yield curve", font=dict(size=13), x=0, y=0.98),
+                      margin=dict(t=44))
+    return fig
+
+
 def exposure_area(daily: pd.DataFrame, theme: str = "light", height: int = 220) -> go.Figure:
     fig = go.Figure(go.Scatter(x=daily.index, y=daily["exposure"], mode="lines", fill="tozeroy",
                                line=dict(color=SERIES[0], width=1.5),

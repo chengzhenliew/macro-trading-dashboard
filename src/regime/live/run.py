@@ -50,6 +50,8 @@ MONITOR_SERIES = {"SPY:adj_close", "SPY:close", "^VIX:close", "^VIX3M:close", "H
 MACRO_COLS = ["dgs2", "dgs10", "slope_2s10s", "slope_3m10y", "real10", "breakeven10",
               "hyg_ief_z", "lqd_ief_z", "vix", "vix_vix3m", "net_liq_chg4w"]
 
+CURVE_SERIES = ["DGS3MO", "DGS2", "DGS10", "DGS30", "DFII10", "T10YIE"]
+
 
 def live_cfg() -> dict[str, Any]:
     return load_config("model")["live"]
@@ -110,6 +112,16 @@ def net_liquidity(inputs: FeatureInputs, dates: pd.DatetimeIndex) -> pd.Series:
     rrp_zero = pd.Timestamp(load_config("model")["features"]["rrp_zero_before"])
     rrp = rrp.where(~((rrp.index < rrp_zero) & rrp.isna()), 0.0)
     return (p.get("WALCL") - p.get("WTREGEN") - rrp * 1000) / 1e6
+
+
+def yield_curve(store: Store, now: pd.Timestamp, months: int = 15) -> pd.DataFrame:
+    """Treasury yields known at ``now``, by the date they refer to (display only). The macro
+    table holds the same yields lagged to each decision time, so its dates run later."""
+    obs = store.read_asof(now, CURVE_SERIES)
+    y = obs.pivot(index="obs_date", columns="series_id", values="value")
+    y = y.reindex(columns=CURVE_SERIES).astype(float)
+    y.index.name = "date"
+    return y[y.index >= y.index.max() - pd.DateOffset(months=months)]
 
 
 def health_table(inputs: FeatureInputs, now: pd.Timestamp) -> pd.DataFrame:
@@ -216,6 +228,7 @@ def compute(store: Store, decision_date: pd.Timestamp, now: pd.Timestamp
     events = pd.DataFrame(ev)
     return {"daily": daily, "market": market, "macro": macro, "events": events,
             "regime_inputs": regime_inputs(f, hmm.means_, hmm.columns_),
+            "yield_curve": yield_curve(store, now),
             "health": health_table(inputs, now)}
 
 
@@ -314,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
         sig.write("daily", daily)
         sig.write("performance", performance_table(daily, out["market"]))
         sig.write("regime_profile", regime_profile(daily, out["market"]["close"]))
-        for name in ("macro", "events", "regime_inputs", "health"):
+        for name in ("macro", "events", "regime_inputs", "yield_curve", "health"):
             sig.write(name, out[name])
         stale = out["health"].query("status == 'stale'")["series_id"].tolist()
         drift_ok = diff <= PARITY_TOL and diff_regime <= REGIME_PARITY_TOL

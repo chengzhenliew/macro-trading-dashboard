@@ -17,7 +17,7 @@ import pandas as pd
 import streamlit as st
 
 from regime.config import PROJECT_ROOT, load_config
-from regime.dashboard import charts
+from regime.dashboard import charts, curve
 from regime.dashboard.explain import INPUT_GUIDE, READING_TOGETHER, guide_table, readings_table
 from regime.live.signals import SIGNALS_DIR, TABLES, SignalStore
 
@@ -64,6 +64,34 @@ def macro_grid(m: pd.DataFrame, theme: str, ncols: int = 2, height: int = 250) -
         for c_, (cols, title, hl) in zip(cs, MACRO_GRID[row:row + ncols], strict=False):
             c_.plotly_chart(charts.lines(m, cols, theme, height, None, title, hl),
                             width="stretch", theme=None)
+
+
+def yield_curve_panel(yields: pd.DataFrame, spy: pd.Series, theme: str) -> None:
+    """Latest Treasury curve against an earlier one, with the move named and explained."""
+    if yields.empty:
+        st.info("The yield curve appears after the next data update.")
+        return
+    back = st.radio("Compare the latest curve with", list(curve.LOOKBACKS), index=1,
+                    horizontal=True, key="curve_lookback")
+    move = curve.curve_move(yields, back)
+    if move is None:
+        st.info("Not enough yield history for this comparison.")
+        return
+    left, right = st.columns([3, 2])
+    left.plotly_chart(charts.yield_curve(yields, move.start, move.end, curve.MATURITIES, theme),
+                      width="stretch", theme=None)
+    with right:
+        st.markdown(curve.move_text(move, curve.spy_return(spy, move.start, move.end)))
+        tbl = pd.DataFrame([{"Maturity": label, f"{move.start:%d %b %Y}":
+                             f"{yields.loc[move.start, c]:.2f}%", f"{move.end:%d %b %Y}":
+                             f"{yields.loc[move.end, c]:.2f}%",
+                             "Change": f"{move.change_bp[c]:+.0f} bp"}
+                            for c, (label, _) in curve.MATURITIES.items()])
+        st.dataframe(tbl, hide_index=True, width="stretch")
+    st.caption("“Bull” and “bear” refer to bond prices, which rise when yields fall. The name uses "
+               f"the 2-year and 10-year; moves under {curve.MIN_BP:.0f} bp are ignored "
+               "(100 bp = 1 percentage point). These are the usual readings, not a forecast. "
+               "FRED publishes yields the next business day.")
 
 
 def main() -> None:
@@ -189,6 +217,7 @@ def main() -> None:
 
     # ---------------------------------------------------------------- Macro
     with tabs[3]:
+        yield_curve_panel(d["yield_curve"], daily["spy_adj_close"], theme)
         macro_grid(d["macro"], theme)
         st.caption("HY/IG option-adjusted spreads are not available free before Dec 2023, so "
                    "credit is shown as ETF ratios (higher = credit outperforming).")

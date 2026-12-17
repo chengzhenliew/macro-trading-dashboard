@@ -110,6 +110,7 @@ def test_dashboard_renders_from_synthetic_store(tmp_path: Path,
     cols = regime_columns()
     feats = pd.DataFrame(0.5, index=d.index, columns=cols + [c[7:] for c in cols])
     s.write("regime_inputs", regime_inputs(feats, np.zeros((4, len(cols))), cols))
+    s.write("yield_curve", _curve(d.index))
     s.write("performance", pd.DataFrame({"vt_net": 0.0003, "bh_net": 0.0004, "cash": 0.0001,
                                          "exposure_held": 1.0, "period": "research"},
                                         index=d.index))
@@ -120,6 +121,7 @@ def test_dashboard_renders_from_synthetic_store(tmp_path: Path,
     at = AppTest.from_file(str(app), default_timeout=60).run()
     assert not at.exception, at.exception
     assert at.subheader[0].value == "SPY risk monitor"
+    assert any("Bull flattening" in m.value for m in at.tabs[3].markdown)
     assert any("What it captures" in m.value for m in at.tabs[1].markdown)
     assert any("Z-score" in t.value.columns for t in at.tabs[1].dataframe)
     assert len(at.tabs) == 7
@@ -213,3 +215,44 @@ def test_regime_inputs_use_latest_row() -> None:
     assert out.loc[0, "z"] == -2.7 and out.loc[0, "value"] == -0.049
     assert out["typical_3"].tolist() == means[3].tolist()
     assert (out["date"] == idx[-1]).all()
+
+
+def _curve(idx: pd.DatetimeIndex) -> pd.DataFrame:
+    """Flat history, then a bull flattening on the last day."""
+    y = pd.DataFrame({"DGS3MO": 4.32, "DGS2": 4.88, "DGS10": 5.15, "DGS30": 5.47,
+                      "DFII10": 2.91, "T10YIE": 2.24}, index=idx)
+    y.iloc[-1] = [4.39, 4.67, 4.84, 5.24, 2.77, 2.07]
+    return y
+
+
+@pytest.mark.parametrize(("d2", "d10", "name"), [
+    (-21, -31, "Bull flattening"), (-31, -21, "Bull steepening"),
+    (116, 66, "Bear flattening"), (10, 30, "Bear steepening"),
+    (-20, 10, "Twist steepening"), (20, -10, "Twist flattening"),
+    (20, 22, "Parallel rise"), (-20, -18, "Parallel fall"), (2, -3, "Little change"),
+    (-1, 20, "Bear steepening")])
+def test_curve_moves_are_named(d2: float, d10: float, name: str) -> None:
+    from regime.dashboard import curve
+    assert curve.classify(d2, d10) == name
+    assert name in curve.STORIES
+
+
+def test_curve_move_uses_last_curve_before_lookback() -> None:
+    from regime.dashboard import curve
+    y = _curve(pd.bdate_range("2026-09-01", "2026-12-15"))
+    y.loc["2026-11-13", "DGS2"] = np.nan                  # gap: fall back one more day
+    m = curve.curve_move(y, "1 month")
+    assert m is not None and m.name == "Bull flattening"
+    assert (m.start, m.end) == (pd.Timestamp("2026-11-12"), pd.Timestamp("2026-12-15"))
+    assert m.change_bp["DGS10"] == -31 and m.slope_bp == pytest.approx((27, 17))
+    assert "growth" in curve.move_text(m, -0.087)
+    assert curve.curve_move(y, "1 year") is None
+    assert curve.stock_check(-31, -0.087).startswith("Yields down, stocks down")
+
+
+def test_yield_curve_chart_shows_both_dates() -> None:
+    from regime.dashboard import curve
+    y = _curve(pd.bdate_range("2026-11-02", "2026-12-15"))
+    fig = charts.yield_curve(y, y.index[0], y.index[-1], curve.MATURITIES, "dark")
+    assert [t.name for t in fig.data] == ["02 Nov 2026", "15 Dec 2026"]
+    assert list(fig.data[1].y) == [4.39, 4.67, 4.84, 5.24]

@@ -17,8 +17,8 @@ import pandas as pd
 from regime.config import DATA_DIR
 
 SIGNALS_DIR = DATA_DIR / "signals"
-TABLES = ("daily", "macro", "events", "regime_profile", "regime_inputs", "performance",
-          "health")
+TABLES = ("daily", "macro", "events", "regime_profile", "regime_inputs", "yield_curve",
+          "performance", "health")
 
 
 class SignalStore:
